@@ -1,7 +1,8 @@
 import os
 import requests
-
-
+from datetime import date
+from dataclasses import asdict
+from courier_client.models import Shipment, ShipmentRequest
 class FastShipClient:
 
     DEFAULT_BASE_URL = "https://api.fastship.example/v1"
@@ -45,7 +46,62 @@ class FastShipClient:
             "User-Agent": self.session.headers["User-Agent"]
         }
     
-    def request(self, methord:str,url:str,**kwargs):
+    def requestfuncWeMade(self, methord:str,url:str,**kwargs):
         kwargs.setdefault("timeout",self.timeout)
         return self.session.request(method=methord,url=url,**kwargs)
+
+
+    def parse_shipment(self,response: requests.Response) -> Shipment:
+        response_data = response.json()
+        return Shipment(
+            awb=response_data["awb"],
+            eta=date.fromisoformat(response_data["eta"]),
+            status=response_data["status"],
+            tokenhereinshipment=response.headers["tokenhereinshipment"]
+        )
+
     
+    def create_shipment(self, shipment_request: ShipmentRequest,idempotency_key:str) -> Shipment:
+
+        shipment_data = asdict(shipment_request)
+        shipment_data["cod_amount"] = str(shipment_data["cod_amount"])
+        tokenhereinshipment=self.token
+        request_headers = {
+            "Idempotency-Key": idempotency_key,
+            "tokenhereinshipment": tokenhereinshipment
+        }
+
+        response1 = self.requestfuncWeMade(
+            "POST",
+            f"{self.base_url}/shipments1",
+            json=shipment_data,
+            headers=request_headers,
+        )
+        response2 = self.requestfuncWeMade(
+            "POST",
+            f"{self.base_url}/shipments2",
+            json=shipment_data,
+            headers=request_headers,
+        )
+
+        
+
+        print(f"Response type: {type(response1)}")
+        
+        print("Response Headers: heyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/n: ", response1.json())
+        print("Response Headers: heyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/n: ", response1.headers)
+        # printing the tokenhereinshipment token from the response
+        print("Token from response:", response1.headers["tokenhereinshipment"])
+    
+        print(f"Response2 type: {type(response2)}")
+        print("Response2 Headers: heyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/n: ", response2.json())
+        print("Response2 Headers: heyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/n: ", response2.headers)
+        # printing the tokenhereinshipment token from the response2
+        print("Token from response2:", response2.headers["tokenhereinshipment"])
+
+       
+        return self.parse_shipment(response1)
+        
+
+
+        
