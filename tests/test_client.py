@@ -95,3 +95,46 @@ def test_create_shipment():
     assert shipment.status == "CREATED"
     assert shipment.eta == date(2026, 11, 26)
     assert shipment.tokenhereinshipment == "Navya_is_sick"
+
+@responses.activate
+def test_track_shipment():
+
+    def shipment1_callback1_track(request):
+        return (
+            200,
+            {},
+            json.dumps({
+                "awb": "FS123456789",
+                "status": "IN_TRANSIT",
+                "events": [
+                    {
+                        "ts": "2026-11-22T09:30:00Z",
+                        "location": "Chennai Hub",
+                        "note": "Picked up"
+                    },
+                    {
+                        "ts": "2026-11-22T18:10:00Z",
+                        "location": "Bengaluru Hub",
+                        "note": "Arrived"
+                    }
+                ]
+            })
+        )
+
+    responses.add_callback(
+        responses.GET,
+        "https://api.fastship.example/v1/shipments/FS123456789",
+        callback=shipment1_callback1_track,
+        content_type="application/json"
+    )
+
+    client = FastShipClient(
+        base_url="https://api.fastship.example/v1",
+        token="Navya_is_sick"
+    )
+
+    tracking = client.track("FS123456789")
+
+    assert tracking.awb == "FS123456789"
+    assert tracking.status == "IN_TRANSIT"
+    assert tracking.last_event == "Arrived at Bengaluru Hub"
