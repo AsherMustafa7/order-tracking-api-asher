@@ -19,3 +19,9 @@ class Shipment:
     status: str
     eta: date
     tokenhereinshipment: str
+
+@dataclass
+class Tracking:
+    awb: str
+    status: str
+    last_event: str

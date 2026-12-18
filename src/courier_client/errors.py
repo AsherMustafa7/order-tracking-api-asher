@@ -1,0 +1,2 @@
+class ShipmentNotFound(Exception):
+    pass
